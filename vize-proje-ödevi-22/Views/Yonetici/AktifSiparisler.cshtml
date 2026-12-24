@@ -1,0 +1,218 @@
+﻿@model IEnumerable<vize_proje_ödevi_22.Models.Siparis>
+@using vize_proje_ödevi_22.Data
+@{
+    ViewData["Title"] = "Personel Sipariş & Teslimat Takibi";
+    var durumlar = ViewBag.Durumlar as List<vize_proje_ödevi_22.Models.DurumReferans> ?? new List<vize_proje_ödevi_22.Models.DurumReferans>();
+    string? arama = ViewBag.AramaMetni;
+    int? seciliDurumId = ViewBag.SeciliDurumId;
+    string gorunum = ViewBag.Gorunum as string ?? "aktif";
+    var reddedildiDurum = durumlar.FirstOrDefault(d => d.DurumAdi == OnayKurallari.Reddedildi);
+    var liste = Model?.ToList() ?? new List<vize_proje_ödevi_22.Models.Siparis>();
+    var mevcutUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-bicycle text-info me-2"></i>Sipariş, Hazırlık, İptal & Teslimat Takibi</h2>
+            <small class="text-muted">Aktif, teslim edilen, iptal edilen ve reddedilen tüm siparişleri görüntüleyin; aşama güncelleyin veya sebepli reddedin.</small>
+        </div>
+        @if (User.IsInRole("Yonetici"))
+        {
+            <a asp-action="Index" class="btn btn-outline-dark btn-sm">← Yönetici Paneline Dön</a>
+        }
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Hızlı Durum Sekmeleri (Aktif / Teslim Edilen / İptal Edilen / Reddedilen / Tümü) -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-action="AktifSiparisler" asp-route-gorunum="aktif"
+           class="btn btn-sm rounded-pill px-3 @(gorunum == "aktif" ? "btn-primary fw-bold" : "btn-outline-primary")">
+            <i class="bi bi-fire me-1"></i>Aktifler (@(ViewBag.AktifSayisi ?? 0))
+        </a>
+        <a asp-action="AktifSiparisler" asp-route-gorunum="teslim"
+           class="btn btn-sm rounded-pill px-3 @(gorunum == "teslim" ? "btn-success fw-bold" : "btn-outline-success")">
+            <i class="bi bi-check-circle me-1"></i>Teslim Edilenler (@(ViewBag.TeslimSayisi ?? 0))
+        </a>
+        <a asp-action="AktifSiparisler" asp-route-gorunum="iptal"
+           class="btn btn-sm rounded-pill px-3 @(gorunum == "iptal" ? "btn-secondary fw-bold" : "btn-outline-secondary")">
+            <i class="bi bi-slash-circle me-1"></i>İptal Edilenler (@(ViewBag.IptalSayisi ?? 0))
+        </a>
+        <a asp-action="AktifSiparisler" asp-route-gorunum="red"
+           class="btn btn-sm rounded-pill px-3 @(gorunum == "red" ? "btn-danger fw-bold" : "btn-outline-danger")">
+            <i class="bi bi-x-circle me-1"></i>Reddedilenler (@(ViewBag.RedSayisi ?? 0))
+        </a>
+        <a asp-action="AktifSiparisler" asp-route-gorunum="tumu"
+           class="btn btn-sm rounded-pill px-3 @(gorunum == "tumu" ? "btn-dark fw-bold" : "btn-outline-dark")">
+            <i class="bi bi-list-ul me-1"></i>Tümü (@(ViewBag.TumuSayisi ?? 0))
+        </a>
+    </div>
+
+    <!-- Filtreleme (GET) — Tüm Durumlar Dahil -->
+    <div class="card border-0 shadow-sm mb-4 rounded-4">
+        <div class="card-body">
+            <form method="get" asp-action="AktifSiparisler" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold"><i class="bi bi-search me-1"></i>Müşteri / Adres Ara</label>
+                    <input type="text" name="arama" value="@arama" class="form-control" placeholder="Müşteri adı veya teslimat adresi..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Aşama / Durum</label>
+                    <select name="durumId" class="form-select">
+                        <option value="0">-- Aktif Siparişler --</option>
+                        @foreach (var d in durumlar)
+                        {
+                            <option value="@d.Id" selected="@(seciliDurumId == d.Id)">@d.DurumAdi</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Filtrele</button>
+                    <a asp-action="AktifSiparisler" class="btn btn-outline-secondary">Temizle</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Sipariş Listesi</h5>
+        <span class="badge bg-dark fs-6 rounded-pill px-3">Toplam @liste.Count sipariş</span>
+    </div>
+
+    <div class="row g-3">
+        @if (liste.Any())
+        {
+            foreach (var s in liste)
+            {
+                var durumAdi = s.Durum?.DurumAdi ?? OnayKurallari.Beklemede;
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 rounded-4">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                            <span class="fw-bold text-primary">Sipariş #@s.Id — @(s.Kullanici?.AdSoyad ?? "Müşteri")</span>
+                            <span class="badge bg-@(s.Durum?.RozetRengi ?? "secondary")">@durumAdi</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-2"><i class="bi bi-geo-alt text-danger me-1"></i><strong>Teslimat Adresi:</strong> @s.TeslimatAdresi</p>
+                            <p class="mb-2"><i class="bi bi-credit-card text-primary me-1"></i><strong>Ödeme:</strong> @s.OdemeYontemi — <strong class="text-success">@s.ToplamTutar.ToString("N2") ₺</strong></p>
+                            @if (!string.IsNullOrWhiteSpace(s.SiparisNotu))
+                            {
+                                <p class="mb-2 text-danger small"><i class="bi bi-chat-left-text me-1"></i><strong>Müşteri Notu:</strong> @s.SiparisNotu</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(s.IptalSebebi))
+                            {
+                                <div class="alert alert-secondary py-1 px-2 small mb-2">
+                                    <strong><i class="bi bi-slash-circle me-1"></i>Müşteri İptal Sebebi:</strong> @s.IptalSebebi
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(s.RedSebebi))
+                            {
+                                <div class="alert alert-danger py-1 px-2 small mb-2">
+                                    <strong><i class="bi bi-x-circle me-1"></i>Reddetme Sebebi:</strong> @s.RedSebebi
+                                </div>
+                            }
+                            <p class="mb-2 small text-muted"><i class="bi bi-clock me-1"></i><strong>Sipariş Saati:</strong> @s.SiparisTarihi.ToString("dd.MM.yyyy HH:mm")</p>
+                            <p class="mb-1 fw-bold small"><i class="bi bi-list-ul me-1"></i>Sipariş İçeriği:</p>
+                            <ul class="small mb-3">
+                                @if (s.SiparisDetaylari != null && s.SiparisDetaylari.Any())
+                                {
+                                    foreach (var d in s.SiparisDetaylari)
+                                    {
+                                        <li class="mb-1">
+                                            <strong>@(d.Yemek?.Ad ?? "Ürün")</strong> x @d.Adet Adet
+                                            @if (!string.IsNullOrWhiteSpace(d.CikarilanMalzemeler))
+                                            {
+                                                <div class="text-danger">− Çıkarılan: @d.CikarilanMalzemeler</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(d.EklenenMalzemeler))
+                                            {
+                                                <div class="text-success">+ Ekstra: @d.EklenenMalzemeler</div>
+                                            }
+                                        </li>
+                                    }
+                                }
+                            </ul>
+
+                            <!-- Hızlı Aşama Güncelleme + Sebepli Reddetme Formu -->
+                            <form asp-action="AktifSiparisAsamaGuncelle" method="post" class="bg-light p-2 rounded">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="siparisId" value="@s.Id" />
+                                <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                <div class="d-flex gap-2 align-items-center">
+                                    <label class="small fw-bold mb-0">Aşama:</label>
+                                    <select name="durumId" class="form-select form-select-sm personel-durum-secici"
+                                            data-hedef="#personelRedKutusu_@s.Id" data-red-id="@(reddedildiDurum?.Id ?? 0)">
+                                        @foreach (var d in durumlar)
+                                        {
+                                            <option value="@d.Id" selected="@(s.DurumId == d.Id)">@d.DurumAdi</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary fw-semibold text-nowrap">Güncelle</button>
+                                </div>
+                                <input type="text" id="personelRedKutusu_@s.Id" name="redSebebi" value="@s.RedSebebi"
+                                       class="form-control form-control-sm mt-2 @(durumAdi == OnayKurallari.Reddedildi ? "" : "d-none")"
+                                       placeholder="Reddetme sebebini yazın (zorunlu)..." />
+                            </form>
+
+                            @if (reddedildiDurum != null && durumAdi != OnayKurallari.Reddedildi && durumAdi != OnayKurallari.IptalEdildi && durumAdi != "Teslim Edildi")
+                            {
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-outline-danger btn-sm w-100" data-bs-toggle="collapse" data-bs-target="#hizliRed_@s.Id">
+                                        <i class="bi bi-x-circle me-1"></i>Siparişi Reddet (Sebep Yaz)
+                                    </button>
+                                    <div class="collapse mt-2" id="hizliRed_@s.Id">
+                                        <form asp-action="AktifSiparisAsamaGuncelle" method="post" class="p-2 bg-danger-subtle rounded border border-danger-subtle">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="siparisId" value="@s.Id" />
+                                            <input type="hidden" name="durumId" value="@reddedildiDurum.Id" />
+                                            <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                            <input type="text" name="redSebebi" class="form-control form-control-sm mb-2" placeholder="Örn: Adres teslimat bölgesi dışında, ürün tükendi..." required />
+                                            <button type="submit" class="btn btn-danger btn-sm w-100 fw-semibold">Reddetmeyi Onayla</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="alert alert-warning text-center p-5 rounded-4 shadow-sm">
+                    <h4 class="fw-bold">Arama kriterlerinize uygun kayıt bulunamadı.</h4>
+                    <p class="text-muted mb-3">Bu görünümde veya kriterde sipariş bulunmamaktadır.</p>
+                    <a asp-action="AktifSiparisler" asp-route-gorunum="tumu" class="btn btn-dark rounded-pill px-4">Tüm Siparişleri Göster</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.personel-durum-secici').forEach(function (secici) {
+            secici.addEventListener('change', function () {
+                var kutu = document.querySelector(this.dataset.hedef);
+                if (!kutu) return;
+                var redMi = this.value === this.dataset.redId;
+                kutu.classList.toggle('d-none', !redMi);
+                kutu.required = redMi;
+            });
+        });
+    </script>
+}

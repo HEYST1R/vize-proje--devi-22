@@ -1,0 +1,180 @@
+@model IEnumerable<vize_proje_ödevi_22.Models.Yemek>
+@{
+    ViewData["Title"] = "Çöp Kutusu (Silinen Kayıtlar)";
+    var silinenYemekler = Model?.ToList() ?? new List<vize_proje_ödevi_22.Models.Yemek>();
+    var silinenKategoriler = ViewBag.SilinenKategoriler as List<vize_proje_ödevi_22.Models.Kategori> ?? new List<vize_proje_ödevi_22.Models.Kategori>();
+    var silinenKuponlar = ViewBag.SilinenKuponlar as List<vize_proje_ödevi_22.Models.IndirimKuponu> ?? new List<vize_proje_ödevi_22.Models.IndirimKuponu>();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-trash3 text-danger me-2"></i>Çöp Kutusu (Soft Delete – Silinen Kayıtlar)</h2>
+            <small class="text-muted">Geçici olarak silinen kayıtlar veritabanında saklanır (<code>IsDeleted = true</code>). İstediğiniz kaydı tek tıkla geri yükleyebilirsiniz.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="YemekYonetimi" class="btn btn-outline-success btn-sm">Yemek Yönetimi</a>
+            <a asp-action="Kategoriler" class="btn btn-outline-primary btn-sm">Kategoriler</a>
+            <a asp-action="Index" class="btn btn-outline-dark btn-sm">← Panele Dön</a>
+        </div>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>@TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Silinen Yemekler -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-egg-fried text-danger me-2"></i>Silinen Yemekler</span>
+            <span class="badge bg-danger rounded-pill">@silinenYemekler.Count kayıt</span>
+        </div>
+        @if (silinenYemekler.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Yemek</th>
+                            <th>Kategori</th>
+                            <th>Fiyat</th>
+                            <th>Silinme Tarihi</th>
+                            <th class="text-end pe-3">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var y in silinenYemekler)
+                        {
+                            var resim = string.IsNullOrWhiteSpace(y.ResimYolu) ? "/images/yemekler/varsayilan.svg" : y.ResimYolu;
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@resim" alt="@y.Ad" class="yemek-mini-resim opacity-75" />
+                                        <div>
+                                            <div class="fw-bold">@y.Ad</div>
+                                            <div class="small text-muted">@y.Aciklama</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-secondary">@(y.Kategori?.Ad ?? "-")</span></td>
+                                <td class="fw-bold">@y.Fiyat.ToString("N2") ₺</td>
+                                <td class="small text-muted">@(y.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                <td class="text-end pe-3">
+                                    <form asp-action="YemekGeriYukle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@y.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Geri Yükle
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-4 text-center text-muted small">Çöp kutusunda silinmiş yemek bulunmamaktadır.</div>
+        }
+    </div>
+
+    <!-- Silinen Kategoriler -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-tags text-danger me-2"></i>Silinen Kategoriler</span>
+            <span class="badge bg-danger rounded-pill">@silinenKategoriler.Count kayıt</span>
+        </div>
+        @if (silinenKategoriler.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">No</th>
+                            <th>Kategori Adı</th>
+                            <th>Silinme Tarihi</th>
+                            <th class="text-end pe-3">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in silinenKategoriler)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-bold">#@k.Id</td>
+                                <td class="fw-semibold">@k.Ad</td>
+                                <td class="small text-muted">@(k.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                <td class="text-end pe-3">
+                                    <form asp-action="KategoriGeriYukle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@k.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Geri Yükle
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-4 text-center text-muted small">Çöp kutusunda silinmiş kategori bulunmamaktadır.</div>
+        }
+    </div>
+
+    <!-- Silinen İndirim Kuponları -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4">
+        <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-ticket-perforated text-danger me-2"></i>Silinen İndirim Kuponları</span>
+            <span class="badge bg-danger rounded-pill">@silinenKuponlar.Count kayıt</span>
+        </div>
+        @if (silinenKuponlar.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Kod</th>
+                            <th>Açıklama</th>
+                            <th>İndirim</th>
+                            <th>Silinme Tarihi</th>
+                            <th class="text-end pe-3">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var kp in silinenKuponlar)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-bold">@kp.Kod</td>
+                                <td class="small text-muted">@kp.Aciklama</td>
+                                <td class="fw-semibold">@(kp.IndirimTuru == "Yuzde" ? $"%{kp.IndirimDegeri:N0}" : $"{kp.IndirimDegeri:N2} ₺")</td>
+                                <td class="small text-muted">@(kp.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                <td class="text-end pe-3">
+                                    <form asp-action="KuponGeriYukle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@kp.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Geri Yükle
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-4 text-center text-muted small">Çöp kutusunda silinmiş kupon bulunmamaktadır.</div>
+        }
+    </div>
+</div>

@@ -1,0 +1,116 @@
+﻿@using vize_proje_ödevi_22.Servisler
+@{
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var aktifAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var sepetAdet = SepetServisi.ToplamAdet(Context.Session);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LezzetKapı</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-lezzet mb-3 shadow-sm">
+            <div class="container">
+                <a class="navbar-brand marka-logo" asp-controller="AnaSayfa" asp-action="Index">
+                    <span class="marka-ikon"><i class="bi bi-fire"></i></span>
+                    <span>Lezzet<span class="text-warning">Kapı</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu" aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü Aç">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse justify-content-between" id="anaMenu">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link @(aktifController == "AnaSayfa" ? "active fw-bold text-white border-bottom border-warning" : "")"
+                               asp-controller="AnaSayfa" asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>Ana Sayfa & Menü
+                            </a>
+                        </li>
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(aktifController == "Siparis" ? "active fw-bold text-warning border-bottom border-warning" : "text-warning")"
+                                   asp-controller="Siparis" asp-action="GecmisSiparislerim">
+                                    <i class="bi bi-bag-check me-1"></i>Siparişlerim & Belgeler
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Yonetici") || User.IsInRole("Personel"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(aktifController == "Yonetici" && aktifAction == "AktifSiparisler" ? "active fw-bold text-info border-bottom border-info" : "text-info")"
+                                       asp-controller="Yonetici" asp-action="AktifSiparisler">
+                                        <i class="bi bi-bicycle me-1"></i>Aktif Siparişler
+                                    </a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Yonetici"))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle @(aktifController == "Yonetici" && aktifAction != "AktifSiparisler" ? "active fw-bold text-danger border-bottom border-danger" : "text-danger")"
+                                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-gear me-1"></i>Yönetici Paneli
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item @(aktifAction == "Index" ? "active" : "")" asp-controller="Yonetici" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i>Özet Panel</a></li>
+                                        <li><a class="dropdown-item @(aktifAction == "SiparisYonetimi" ? "active" : "")" asp-controller="Yonetici" asp-action="SiparisYonetimi"><i class="bi bi-clipboard-check me-2"></i>Sipariş Onay & Raporlar</a></li>
+                                        <li><a class="dropdown-item @(aktifAction == "YemekYonetimi" ? "active" : "")" asp-controller="Yonetici" asp-action="YemekYonetimi"><i class="bi bi-egg-fried me-2"></i>Yemek Yönetimi</a></li>
+                                        <li><a class="dropdown-item @(aktifAction == "Kategoriler" ? "active" : "")" asp-controller="Yonetici" asp-action="Kategoriler"><i class="bi bi-tags me-2"></i>Kategori Yönetimi</a></li>
+                                        <li><a class="dropdown-item @(aktifAction == "KuponYonetimi" ? "active" : "")" asp-controller="Yonetici" asp-action="KuponYonetimi"><i class="bi bi-ticket-perforated me-2"></i>İndirim Kuponları</a></li>
+                                        <li><a class="dropdown-item @(aktifAction == "KullaniciRolYonetimi" ? "active" : "")" asp-controller="Yonetici" asp-action="KullaniciRolYonetimi"><i class="bi bi-people me-2"></i>Kullanıcı & Yetki Yönetimi</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item text-warning @(aktifAction == "CopKutusu" ? "active" : "")" asp-controller="Yonetici" asp-action="CopKutusu"><i class="bi bi-trash3 me-2"></i>Çöp Kutusu (Silinenler)</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav align-items-lg-center gap-2">
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm fw-bold rounded-pill px-3 position-relative" asp-controller="Sepet" asp-action="Index">
+                                <i class="bi bi-cart3 me-1"></i>Sepetim
+                                @if (sepetAdet > 0)
+                                {
+                                    <span class="badge bg-danger rounded-pill ms-1">@sepetAdet</span>
+                                }
+                            </a>
+                        </li>
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-light @(aktifController == "Hesap" && aktifAction == "Profilim" ? "active fw-bold" : "")"
+                                   asp-controller="Hesap" asp-action="Profilim">
+                                    <i class="bi bi-person-circle me-1"></i><strong>@User.Identity.Name</strong>
+                                </a>
+                            </li>
+                            <li class="nav-item"><a class="btn btn-outline-info btn-sm" asp-controller="Hesap" asp-action="Profilim">Hesabım</a></li>
+                            <li class="nav-item"><a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="CikisYap">Çıkış Yap</a></li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="GirisYap">Giriş Yap</a></li>
+                            <li class="nav-item"><a class="btn btn-success btn-sm" asp-controller="Hesap" asp-action="KayitOl">Kayıt Ol</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container flex-grow-1">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+    <footer class="border-top text-center text-muted py-3 mt-auto small bg-white">
+        © 2026 <strong>LezzetKapı</strong> — Yemek Sipariş & Takip Sistemi
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

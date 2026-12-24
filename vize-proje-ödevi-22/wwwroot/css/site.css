@@ -1,0 +1,192 @@
+:root {
+  --lk-ana: #ea580c;       /* Özgün yanık turuncu */
+  --lk-ana-koyu: #c2410c;
+  --lk-vurgu: #f59e0b;     /* Safran altın */
+  --lk-koyu: #141824;      /* Gece laciverti */
+  --lk-zemin: #f7f5f2;     /* Sıcak krem-gri zemin */
+}
+
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--lk-zemin);
+  color: #1f2937;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* Özgün Navbar */
+.navbar-lezzet {
+  background: linear-gradient(90deg, #141824 0%, #1e2436 100%) !important;
+  border-bottom: 3px solid var(--lk-ana);
+}
+
+.marka-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.marka-ikon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--lk-ana), var(--lk-vurgu));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35);
+}
+
+/* Restoran Vitrini / Hero */
+.hero-kart {
+  background: linear-gradient(125deg, #141824 0%, #2a1810 55%, #9a3412 100%);
+  border: none;
+  box-shadow: 0 14px 32px rgba(20, 24, 36, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.restoran-bilgi-seridi {
+  background: #ffffff;
+  border: 1px solid rgba(20, 24, 36, 0.07);
+  border-radius: 1rem;
+}
+
+.puan-rozeti {
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* Yapışkan Kategori Şeridi */
+.kategori-seridi {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 245, 242, 0.95);
+  backdrop-filter: blur(8px);
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.kategori-hap {
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 6px 14px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.kategori-hap.aktif {
+  background: var(--lk-ana);
+  color: #fff !important;
+  border-color: var(--lk-ana);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+
+/* Özgün Turuncu Buton */
+.btn-lezzet {
+  background: linear-gradient(135deg, var(--lk-ana), #f97316);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-lezzet:hover {
+  background: linear-gradient(135deg, var(--lk-ana-koyu), var(--lk-ana));
+  color: #fff;
+}
+
+/* İstatistik ve Modül Kartları */
+.modern-kart {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+.modern-kart:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Menü Liste Satırı */
+.menu-satiri {
+  background: #ffffff;
+  border: 1px solid rgba(20, 24, 36, 0.07);
+  border-radius: 1rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.menu-satiri:hover {
+  transform: translateY(-2px);
+  border-color: rgba(234, 88, 12, 0.45);
+  box-shadow: 0 10px 22px rgba(20, 24, 36, 0.08) !important;
+}
+
+/* Yemek Küçük Resimleri */
+.yemek-kucuk-resim {
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.09);
+  background: #fff;
+}
+
+.yemek-mini-resim {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* Sağda Yapışkan Canlı Sepet */
+.canli-sepet-karti {
+  position: sticky;
+  top: 70px;
+  border: 1px solid rgba(234, 88, 12, 0.2);
+  border-radius: 1.15rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.canli-sepet-baslik {
+  background: linear-gradient(135deg, #141824, #283044);
+  color: #fff;
+}
+
+.fiyat-etiketi {
+  color: #15803d;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.kategori-baslik-cizgi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.kategori-baslik-cizgi::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(20, 24, 36, 0.1);
+}
+
+.btn:focus, .form-control:focus, .form-select:focus {
+  box-shadow: 0 0 0 0.2rem rgba(234, 88, 12, 0.22);
+}

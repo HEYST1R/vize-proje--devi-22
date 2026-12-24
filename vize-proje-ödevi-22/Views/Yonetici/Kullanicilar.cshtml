@@ -1,0 +1,54 @@
+﻿@model IEnumerable<vize_proje_ödevi_22.Models.Kullanici>
+
+@{
+    ViewData["Title"] = "Kayıtlı Kullanıcılar";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>👥 Kayıtlı Kullanıcılar ve Bilgileri</h2>
+        <a asp-controller="Yonetici" asp-action="Index" class="btn btn-secondary fw-bold">← Yönetici Paneline Dön</a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Kullanıcı E-Posta / Giriş Bilgisi</th>
+                        <th>Teslimat Adresi</th>
+                        <th>Kullanıcı ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        int sayac = 1;
+                        foreach (var user in Model)
+                        {
+                            <tr>
+                                <td><strong>@sayac</strong></td>
+                                <td>
+                                    <span class="fw-bold">@user.Eposta</span>
+                                    @(user.AnaAdminMi ? " (Ana Admin)" : "")
+                                </td>
+                                <td>
+                                    <span class="text-secondary">@(string.IsNullOrEmpty(user.Adres) ? "Adres Belirtilmemiş" : user.Adres)</span>
+                                </td>
+                                <td><small class="text-muted">@user.Id</small></td>
+                            </tr>
+                            sayac++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center p-3 text-muted">Kayıtlı kullanıcı bulunamadı.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,544 @@
+﻿@model vize_proje_ödevi_22.Models.AnaSayfaGorunumModeli
+@using vize_proje_ödevi_22.Data
+@using vize_proje_ödevi_22.Servisler
+@{
+    ViewData["Title"] = "LezzetKapı — Menü ve Hızlı Sipariş";
+    var mevcutUrl = Context.Request.Path + Context.Request.QueryString;
+    var sepet = SepetServisi.SepetiGetir(Context.Session);
+    var sepetAdet = sepet.Sum(x => x.Adet);
+    var sepetAraToplam = sepet.Sum(x => x.SatirToplam);
+    var aktifKuponlar = ViewBag.AktifKuponlar as List<vize_proje_ödevi_22.Models.IndirimKuponu> ?? new List<vize_proje_ödevi_22.Models.IndirimKuponu>();
+    var kuponKodu = SepetServisi.KuponGetir(Context.Session);
+    var seciliKupon = aktifKuponlar.FirstOrDefault(k => k.Kod == kuponKodu);
+    bool ilkSiparisMi = ViewBag.IlkSiparisMi ?? true;
+    var (kuponIndirim, _, _) = seciliKupon != null
+        ? SepetServisi.KuponHesapla(seciliKupon, sepetAraToplam, ilkSiparisMi)
+        : (0m, null, null);
+    var sepetNetToplam = Math.Max(0m, sepetAraToplam - kuponIndirim);
+    var restoranAcik = DateTime.Now.Hour >= 9 && DateTime.Now.Hour <= 23;
+    var cokSatanlar = new[] { "İskender Kebap", "Double Smash Burger Menü", "Süzme Mercimek Çorbası", "Hünkar Beğendi", "Hatay Peynirli Künefe", "Çıtır Patates Kızartması" };
+}
+
+<div class="container py-3">
+    <!-- 1. RESTORAN VİTRİNİ (HERO) -->
+    <div class="p-4 p-md-5 mb-3 rounded-4 text-white hero-kart">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="puan-rozeti"><i class="bi bi-star-fill me-1"></i>4.9 (180+ Değerlendirme)</span>
+                    @foreach (var kp in aktifKuponlar.Take(3))
+                    {
+                        var degerMetni = kp.IndirimTuru == "Yuzde" ? $"%{kp.IndirimDegeri:N0}" : $"{kp.IndirimDegeri:N0} ₺";
+                        <span class="badge @(kp.HosGeldinHediyesiMi ? "bg-warning text-dark" : "bg-light text-dark") rounded-pill px-3 py-2 fw-semibold">
+                            <i class="bi @(kp.HosGeldinHediyesiMi ? "bi-gift-fill text-danger" : "bi-ticket-perforated text-warning") me-1"></i>
+                            @(kp.HosGeldinHediyesiMi ? "Hoş Geldin: " : "")<strong>@kp.Kod</strong> (@degerMetni@(kp.MinimumTutar > 0 ? $" / {kp.MinimumTutar:N0}₺+" : ""))
+                        </span>
+                    }
+                </div>
+                <h1 class="fw-bold display-6 mb-2">Lezzet<span class="text-warning">Kapı</span> Mutfağı</h1>
+                <p class="text-light opacity-75 mb-3">
+                    Çorbadan ana yemeğe, kebaptan tatlıya kadar taze lezzetler. İstediğin malzemeyi çıkar, ekstra ekle, kapına gelsin.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#menuAlani" class="btn btn-lezzet px-4 rounded-pill"><i class="bi bi-list-ul me-1"></i>Menüye Göz At</a>
+                    <a asp-controller="Sepet" asp-action="Index" class="btn btn-light fw-semibold px-4 rounded-pill">
+                        <i class="bi bi-cart3 me-1"></i>Sepetim (@sepetAdet)
+                    </a>
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Siparis" asp-action="GecmisSiparislerim" class="btn btn-outline-light px-4 rounded-pill"><i class="bi bi-bag-check me-1"></i>Siparişlerim</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Hesap" asp-action="KayitOl" class="btn btn-outline-warning px-4 rounded-pill"><i class="bi bi-person-plus me-1"></i>Kayıt Ol</a>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-4 text-lg-end d-none d-lg-block">
+                <div class="d-inline-flex gap-2">
+                    <img src="/images/yemekler/corba.svg" alt="Çorba" class="yemek-kucuk-resim" />
+                    <img src="/images/yemekler/kebap.svg" alt="Kebap" class="yemek-kucuk-resim" />
+                    <img src="/images/yemekler/tatli.svg" alt="Tatlı" class="yemek-kucuk-resim" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. RESTORAN BİLGİ ŞERİDİ -->
+    <div class="restoran-bilgi-seridi shadow-sm p-3 mb-3">
+        <div class="row g-2 text-center text-md-start align-items-center">
+            <div class="col-6 col-md-3">
+                <span class="badge @(restoranAcik ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger") px-3 py-2 rounded-pill">
+                    <i class="bi bi-circle-fill me-1" style="font-size:0.6rem;"></i>@(restoranAcik ? "Şu An Açık" : "Kapalı") (09:00 - 23:59)
+                </span>
+            </div>
+            <div class="col-6 col-md-3 small">
+                <i class="bi bi-clock text-warning me-1"></i><strong>Teslimat:</strong> 25 - 35 dk
+            </div>
+            <div class="col-6 col-md-3 small">
+                <i class="bi bi-truck text-success me-1"></i><strong>Teslimat Ücreti:</strong> Ücretsiz
+            </div>
+            <div class="col-6 col-md-3 small">
+                <i class="bi bi-credit-card text-primary me-1"></i><strong>Ödeme:</strong> Kapıda / Online Dekont
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span><i class="bi bi-check-circle me-1"></i>@TempData["Basari"]</span>
+            <button type="button" class="btn-close position-static" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 3. YAPIŞKAN KATEGORİ ŞERİDİ -->
+    <div class="kategori-seridi mb-3">
+        <div class="d-flex flex-nowrap overflow-auto gap-2 pb-1">
+            <a asp-controller="AnaSayfa" asp-action="Index"
+               class="btn btn-sm btn-outline-dark kategori-hap @((Model.SeciliKategoriId ?? 0) == 0 ? "aktif" : "")">
+                <i class="bi bi-grid-fill me-1"></i>Tümü (@Model.ToplamYemekSayisi)
+            </a>
+            @foreach (var k in Model.Kategoriler)
+            {
+                <a asp-controller="AnaSayfa" asp-action="Index" asp-route-kategoriId="@k.Id"
+                   class="btn btn-sm btn-outline-secondary kategori-hap @(Model.SeciliKategoriId == k.Id ? "aktif" : "")">
+                    @k.Ad
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- 4. ANA İÇERİK: SOL MENÜ (8 SÜTUN) + SAĞ CANLI SEPET (4 SÜTUN) -->
+    <div id="menuAlani" class="row g-4 align-items-start mb-5">
+        <!-- SOL TARAF: FİLTRE + MENÜ LİSTESİ -->
+        <div class="col-lg-8">
+            <!-- Gelişmiş Filtre -->
+            <div class="card border-0 shadow-sm mb-3 rounded-4">
+                <div class="card-body p-3">
+                    <form method="get" asp-controller="AnaSayfa" asp-action="Index" class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Menüde Ara</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="text" name="arama" value="@Model.AramaMetni" class="form-control" placeholder="Çorba, kebap, tatlı..." />
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-bold mb-1">Kategori</label>
+                            <select name="kategoriId" class="form-select form-select-sm">
+                                <option value="0">Tümü</option>
+                                @foreach (var k in Model.Kategoriler)
+                                {
+                                    <option value="@k.Id" selected="@(Model.SeciliKategoriId == k.Id)">@k.Ad</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-3 col-md-1">
+                            <label class="form-label small fw-bold mb-1">Min ₺</label>
+                            <input type="number" name="minFiyat" value="@Model.MinFiyat" class="form-control form-control-sm" min="0" placeholder="0" />
+                        </div>
+                        <div class="col-3 col-md-1">
+                            <label class="form-label small fw-bold mb-1">Max ₺</label>
+                            <input type="number" name="maxFiyat" value="@Model.MaxFiyat" class="form-control form-control-sm" min="0" placeholder="500" />
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-bold mb-1">Sırala</label>
+                            <select name="siralama" class="form-select form-select-sm">
+                                <option value="" selected="@(string.IsNullOrEmpty(Model.Siralama))">A-Z</option>
+                                <option value="fiyat_artan" selected="@(Model.Siralama == "fiyat_artan")">Fiyat ↑</option>
+                                <option value="fiyat_azalan" selected="@(Model.Siralama == "fiyat_azalan")">Fiyat ↓</option>
+                                <option value="yeni" selected="@(Model.Siralama == "yeni")">En Yeni</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2 d-flex gap-1">
+                            <button type="submit" class="btn btn-lezzet btn-sm w-100">Ara</button>
+                            <a asp-controller="AnaSayfa" asp-action="Index" class="btn btn-outline-secondary btn-sm" title="Temizle"><i class="bi bi-arrow-counterclockwise"></i></a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-fire text-danger me-1"></i>Menü</h5>
+                <span class="badge bg-dark rounded-pill px-3">@Model.Yemekler.Count ürün listeleniyor</span>
+            </div>
+
+            @if (Model.Yemekler.Any())
+            {
+                var gruplar = Model.Yemekler.GroupBy(y => y.Kategori?.Ad ?? "Diğer").ToList();
+                foreach (var grup in gruplar)
+                {
+                    <div class="kategori-baslik-cizgi">
+                        <span class="fw-bold text-dark fs-6">@grup.Key</span>
+                        <span class="badge bg-light text-secondary border rounded-pill">@grup.Count()</span>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        @foreach (var yemek in grup)
+                        {
+                            var resim = string.IsNullOrWhiteSpace(yemek.ResimYolu) ? "/images/yemekler/varsayilan.svg" : yemek.ResimYolu;
+                            var malzemeler = (yemek.Malzemeler ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                            var ekstralar = EkstraKurallari.EkstralariGetir(yemek.Kategori?.Ad, yemek.Fiyat);
+                            var populerMi = cokSatanlar.Contains(yemek.Ad);
+
+                            <div class="menu-satiri shadow-sm p-3">
+                                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                                    <div class="d-flex align-items-center gap-3 flex-grow-1">
+                                        <img src="@resim" alt="@yemek.Ad" class="yemek-kucuk-resim" />
+                                        <div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                <h6 class="fw-bold mb-0">@yemek.Ad</h6>
+                                                @if (populerMi)
+                                                {
+                                                    <span class="badge bg-danger-subtle text-danger rounded-pill" style="font-size:0.7rem;">
+                                                        <i class="bi bi-award-fill me-1"></i>Çok Satan
+                                                    </span>
+                                                }
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(yemek.Aciklama))
+                                            {
+                                                <p class="text-muted small mb-1">@yemek.Aciklama</p>
+                                            }
+                                            @if (malzemeler.Length > 0)
+                                            {
+                                                <div class="small text-secondary" style="font-size:0.78rem;">
+                                                    <i class="bi bi-basket2 me-1 text-warning"></i>@yemek.Malzemeler
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-2">
+                                        <span class="fiyat-etiketi text-nowrap me-1">@yemek.Fiyat.ToString("N2") ₺</span>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2"
+                                                data-bs-toggle="collapse" data-bs-target="#ozellestir_@yemek.Id" title="Malzeme Çıkar / Ekstra Ekle">
+                                            <i class="bi bi-sliders"></i>
+                                        </button>
+                                        <form asp-controller="Sepet" asp-action="Ekle" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="yemekId" value="@yemek.Id" />
+                                            <input type="hidden" name="adet" value="1" />
+                                            <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                            <button type="submit" class="btn btn-lezzet btn-sm rounded-pill px-3 text-nowrap">
+                                                <i class="bi bi-plus-lg me-1"></i>Ekle
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <!-- Özelleştir (Malzeme Çıkar + Ürün Değerine Göre Ekstra Ekle) -->
+                                <div class="collapse mt-3 pt-3 border-top" id="ozellestir_@yemek.Id">
+                                    <form asp-controller="Sepet" asp-action="Ekle" method="post" class="ozellestirme-formu" data-taban-fiyat="@yemek.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="yemekId" value="@yemek.Id" />
+                                        <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+
+                                        <div class="row g-3">
+                                            <div class="col-md-5">
+                                                <h6 class="fw-bold small text-danger mb-2"><i class="bi bi-dash-circle me-1"></i>Malzeme Çıkar</h6>
+                                                @if (malzemeler.Length > 0)
+                                                {
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        @for (int i = 0; i < malzemeler.Length; i++)
+                                                        {
+                                                            var m = malzemeler[i];
+                                                            var id = $"cik_{yemek.Id}_{i}";
+                                                            <div class="form-check form-check-inline bg-light border rounded-pill px-2 py-1 m-0">
+                                                                <input class="form-check-input" type="checkbox" name="cikarilanlar" value="@m" id="@id" />
+                                                                <label class="form-check-label small" for="@id">@m olmasın</label>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="small text-muted">Çıkarılabilir malzeme yok.</span>
+                                                }
+                                            </div>
+                                            <div class="col-md-7">
+                                                <h6 class="fw-bold small text-success mb-2"><i class="bi bi-plus-circle me-1"></i>Ekstra Ekle (Ürün Değerine Göre)</h6>
+                                                <div class="row g-1">
+                                                    @for (int i = 0; i < ekstralar.Count; i++)
+                                                    {
+                                                        var e = ekstralar[i];
+                                                        var id = $"ek_{yemek.Id}_{i}";
+                                                        <div class="col-sm-6">
+                                                            <label class="d-flex justify-content-between align-items-center bg-light border rounded-3 px-2 py-1 small" for="@id" style="cursor:pointer;">
+                                                                <span>
+                                                                    <input class="form-check-input me-1 ekstra-secim" type="checkbox" name="eklenenler"
+                                                                           value="@e.Ad" data-fiyat="@e.HesaplananFiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)" id="@id" />
+                                                                    @e.Ad
+                                                                </span>
+                                                                <span class="badge bg-success-subtle text-success">
+                                                                    @(e.HesaplananFiyat > 0 ? $"+{e.HesaplananFiyat:N0}₺" : "Ücretsiz")
+                                                                </span>
+                                                            </label>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <label class="small fw-bold mb-0">Adet:</label>
+                                                <input type="number" name="adet" value="1" min="1" max="20" class="form-control form-control-sm text-center adet-girdi" style="width: 65px;" />
+                                                <span class="small text-muted">Toplam:</span>
+                                                <strong class="text-success anlik-tutar">@yemek.Fiyat.ToString("N2") ₺</strong>
+                                            </div>
+                                            <button type="submit" class="btn btn-success btn-sm fw-semibold rounded-pill px-3">
+                                                <i class="bi bi-cart-plus me-1"></i>Özelleştirip Ekle
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-warning text-center p-5 rounded-4 shadow-sm">
+                    <h4 class="fw-bold">Arama kriterlerinize uygun kayıt bulunamadı.</h4>
+                    <p class="text-muted mb-3">Farklı bir kelime, kategori veya fiyat aralığı deneyebilirsiniz.</p>
+                    <a asp-controller="AnaSayfa" asp-action="Index" class="btn btn-dark rounded-pill px-4">Filtreyi Temizle</a>
+                </div>
+            }
+        </div>
+
+        <!-- SAĞ TARAF: YAPIŞKAN CANLI SEPET PANELİ -->
+        <div class="col-lg-4">
+            <div class="canli-sepet-karti shadow-sm">
+                <div class="canli-sepet-baslik p-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="bi bi-cart3 text-warning me-2"></i>Sepetim</span>
+                    <span class="badge bg-warning text-dark rounded-pill">@sepetAdet Ürün</span>
+                </div>
+
+                <div class="p-3">
+                    @if (sepet.Any())
+                    {
+                        <div class="d-flex flex-column gap-2 mb-3" style="max-height: 360px; overflow-y: auto;">
+                            @foreach (var oge in sepet)
+                            {
+                                <div class="border rounded-3 p-2 bg-light">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div class="small">
+                                            <div class="fw-bold">@oge.YemekAdi</div>
+                                            @if (!string.IsNullOrWhiteSpace(oge.CikarilanMalzemeler))
+                                            {
+                                                <div class="text-danger" style="font-size:0.74rem;">− @oge.CikarilanMalzemeler</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(oge.EklenenMalzemeler))
+                                            {
+                                                <div class="text-success" style="font-size:0.74rem;">+ @oge.EklenenMalzemeler</div>
+                                            }
+                                        </div>
+                                        <span class="fw-bold text-success small text-nowrap">@oge.SatirToplam.ToString("N2") ₺</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <form asp-controller="Sepet" asp-action="AdetGuncelle" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                                <input type="hidden" name="degisim" value="-1" />
+                                                <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">-</button>
+                                            </form>
+                                            <span class="small fw-bold px-1">@oge.Adet</span>
+                                            <form asp-controller="Sepet" asp-action="AdetGuncelle" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                                <input type="hidden" name="degisim" value="1" />
+                                                <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">+</button>
+                                            </form>
+                                        </div>
+                                        <form asp-controller="Sepet" asp-action="Sil" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                            <input type="hidden" name="donusUrl" value="@mevcutUrl" />
+                                            <button type="submit" class="btn btn-link text-danger btn-sm p-0"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="border-top pt-2 mb-3 small">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Ara Toplam</span>
+                                <span>@sepetAraToplam.ToString("N2") ₺</span>
+                            </div>
+                            @if (kuponIndirim > 0)
+                            {
+                                <div class="d-flex justify-content-between text-success fw-semibold">
+                                    <span>Kupon (@kuponKodu)</span>
+                                    <span>-@kuponIndirim.ToString("N2") ₺</span>
+                                </div>
+                            }
+                            <div class="d-flex justify-content-between text-success">
+                                <span>Teslimat</span>
+                                <span>Ücretsiz</span>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold fs-5 mt-2 pt-2 border-top">
+                                <span>Toplam</span>
+                                <span class="text-success">@sepetNetToplam.ToString("N2") ₺</span>
+                            </div>
+                        </div>
+
+                        <a asp-controller="Sepet" asp-action="Index" class="btn btn-lezzet w-100 py-2 rounded-pill fw-bold">
+                            <i class="bi bi-bag-check me-1"></i>Sepeti Onayla & Sipariş Ver →
+                        </a>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-basket3" style="font-size: 2.5rem;"></i>
+                            <p class="small mt-2 mb-0">Sepetiniz boş. Menüden <strong>+ Ekle</strong> veya <strong>Özelleştir</strong> ile ürün ekleyin.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. ÖZET İSTATİSTİKLER + MODÜL KARTLARI + SON EKLENEN 5 ÜRÜN -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card modern-kart shadow-sm text-center p-3 h-100 rounded-4">
+                <div class="text-primary fs-4 fw-bold">@Model.ToplamYemekSayisi</div>
+                <div class="small text-muted fw-semibold">Menüdeki Ürün</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card modern-kart shadow-sm text-center p-3 h-100 rounded-4">
+                <div class="text-success fs-4 fw-bold">@Model.ToplamKategoriSayisi</div>
+                <div class="small text-muted fw-semibold">Kategori Çeşidi</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card modern-kart shadow-sm text-center p-3 h-100 rounded-4">
+                <div class="text-dark fs-4 fw-bold">@Model.ToplamSiparisSayisi</div>
+                <div class="small text-muted fw-semibold">Toplam Sipariş</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card modern-kart shadow-sm text-center p-3 h-100 rounded-4">
+                <div class="text-warning fs-4 fw-bold">@Model.AktifSiparisSayisi</div>
+                <div class="small text-muted fw-semibold">Aktif Sipariş</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card modern-kart shadow-sm h-100 rounded-4">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold"><i class="bi bi-bag-check text-primary me-2"></i>Sipariş, Dekont & Fatura</h6>
+                        <p class="small text-muted">Siparişlerinizi güncelleyin/iptal edin, dekont yükleyin ve PDF faturanızı indirin.</p>
+                    </div>
+                    <a asp-controller="Siparis" asp-action="GecmisSiparislerim" class="btn btn-outline-primary btn-sm rounded-pill">Siparişlerim →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card modern-kart shadow-sm h-100 rounded-4">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold"><i class="bi bi-person-gear text-success me-2"></i>Hesabım & Adres</h6>
+                        <p class="small text-muted">Teslimat adresinizi, profil bilgilerinizi ve şifrenizi güncelleyin.</p>
+                    </div>
+                    <a asp-controller="Hesap" asp-action="Profilim" class="btn btn-outline-success btn-sm rounded-pill">Profil Ayarları →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card modern-kart shadow-sm h-100 rounded-4">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold"><i class="bi bi-gear text-danger me-2"></i>Yönetim & Raporlar</h6>
+                        <p class="small text-muted">Yönetici ve personel yetkisiyle onay, menü, Excel ve PDF raporlarına ulaşın.</p>
+                    </div>
+                    @if (User.IsInRole("Yonetici"))
+                    {
+                        <a asp-controller="Yonetici" asp-action="Index" class="btn btn-outline-danger btn-sm rounded-pill">Yönetici Paneli →</a>
+                    }
+                    else if (User.IsInRole("Personel"))
+                    {
+                        <a asp-controller="Yonetici" asp-action="AktifSiparisler" class="btn btn-outline-info btn-sm rounded-pill">Aktif Siparişler →</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Hesap" asp-action="GirisYap" class="btn btn-outline-secondary btn-sm rounded-pill">Yetkili Girişi →</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.SonEklenenYemekler.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white fw-bold py-3"><i class="bi bi-stars text-warning me-2"></i>Menüye Son Eklenen 5 Ürün</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Ürün</th>
+                            <th>Kategori</th>
+                            <th>Açıklama</th>
+                            <th class="text-end pe-3">Fiyat</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.SonEklenenYemekler)
+                        {
+                            var miniResim = string.IsNullOrWhiteSpace(s.ResimYolu) ? "/images/yemekler/varsayilan.svg" : s.ResimYolu;
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@miniResim" alt="@s.Ad" class="yemek-mini-resim" />
+                                        <span class="fw-bold">@s.Ad</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-secondary">@(s.Kategori?.Ad ?? "-")</span></td>
+                                <td class="small text-muted">@s.Aciklama</td>
+                                <td class="text-end pe-3 fw-bold text-success text-nowrap">@s.Fiyat.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.ozellestirme-formu').forEach(function (form) {
+            function tutariGuncelle() {
+                var taban = parseFloat(form.dataset.tabanFiyat) || 0;
+                var ekstra = 0;
+                form.querySelectorAll('.ekstra-secim:checked').forEach(function (cb) {
+                    ekstra += parseFloat(cb.dataset.fiyat) || 0;
+                });
+                var adet = parseInt(form.querySelector('.adet-girdi').value) || 1;
+                if (adet < 1) adet = 1;
+                var toplam = (taban + ekstra) * adet;
+                form.querySelector('.anlik-tutar').textContent = toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+            }
+            form.querySelectorAll('.ekstra-secim').forEach(function (cb) { cb.addEventListener('change', tutariGuncelle); });
+            form.querySelector('.adet-girdi').addEventListener('input', tutariGuncelle);
+        });
+    </script>
+}

@@ -1,0 +1,121 @@
+﻿@model IEnumerable<vize_proje_ödevi_22.Models.Kategori>
+@{
+    ViewData["Title"] = "Kategori Yönetimi";
+    string? arama = ViewBag.AramaMetni;
+    var liste = Model?.ToList() ?? new List<vize_proje_ödevi_22.Models.Kategori>();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-tags text-primary me-2"></i>Kategori Yönetimi</h2>
+            <small class="text-muted">Menü kategorilerini ekleyin, düzenleyin veya içinde yemek olmayan kategorileri silin.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="CopKutusu" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash3 me-1"></i>Çöp Kutusu (@(ViewBag.SilinenKategoriSayisi ?? 0))</a>
+            <a asp-action="YemekYonetimi" class="btn btn-outline-success btn-sm"><i class="bi bi-egg-fried me-1"></i>Yemek Yönetimi</a>
+            <a asp-action="Index" class="btn btn-outline-dark btn-sm">← Panele Dön</a>
+        </div>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-success me-1"></i>Yeni Kategori Ekle</h6>
+                    <form asp-action="KategoriEkle" method="post" class="d-flex gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="ad" class="form-control" placeholder="Örn: Çorbalar, Salatalar..." required />
+                        <button type="submit" class="btn btn-success fw-semibold text-nowrap">Ekle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 bg-light rounded-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-search me-1"></i>Kategori Ara</h6>
+                    <form method="get" asp-action="Kategoriler" class="d-flex gap-2">
+                        <input type="text" name="arama" value="@arama" class="form-control" placeholder="Kategori adı ara..." />
+                        <button type="submit" class="btn btn-primary fw-semibold">Ara</button>
+                        <a asp-action="Kategoriler" class="btn btn-outline-secondary">Temizle</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Kategoriler</h5>
+        <span class="badge bg-dark fs-6">Toplam @liste.Count kategori</span>
+    </div>
+
+    @if (liste.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3" style="width: 80px;">No</th>
+                            <th>Kategori Adı</th>
+                            <th style="width: 140px;">Yemek Sayısı</th>
+                            <th class="text-end pe-3" style="width: 180px;">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in liste)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-bold">#@k.Id</td>
+                                <td>
+                                    <input type="text" name="ad" value="@k.Ad" form="katForm_@k.Id" class="form-control form-control-sm" required />
+                                </td>
+                                <td>
+                                    <a asp-action="YemekYonetimi" asp-route-kategoriId="@k.Id" class="badge bg-secondary text-decoration-none">
+                                        @(k.Yemekler?.Count ?? 0) yemek
+                                    </a>
+                                </td>
+                                <td class="text-end pe-3 text-nowrap">
+                                    <form id="katForm_@k.Id" asp-action="KategoriGuncelle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@k.Id" />
+                                        <button type="submit" class="btn btn-sm btn-primary me-1">Kaydet</button>
+                                    </form>
+                                    <form asp-action="KategoriSil" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@k.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-onay="@k.Ad kategorisi silinsin mi?" onclick="return confirm(this.dataset.onay)">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning text-center p-5 rounded-4 shadow-sm">
+            <h4 class="fw-bold">Arama kriterlerinize uygun kayıt bulunamadı.</h4>
+            <a asp-action="Kategoriler" class="btn btn-dark mt-2">Filtreyi Temizle</a>
+        </div>
+    }
+</div>

@@ -1,0 +1,215 @@
+@model IEnumerable<vize_proje_ödevi_22.Models.IndirimKuponu>
+@{
+    ViewData["Title"] = "İndirim Kuponu Yönetimi";
+    var liste = Model?.ToList() ?? new List<vize_proje_ödevi_22.Models.IndirimKuponu>();
+    string? arama = ViewBag.AramaMetni;
+    string? seciliTur = ViewBag.SeciliTur;
+    string? seciliDurum = ViewBag.SeciliDurum;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-ticket-perforated text-warning me-2"></i>İndirim Kuponu & Hoş Geldin Hediyesi Yönetimi</h2>
+            <small class="text-muted">Yeni indirim kodları oluşturun, yüzde/tutar indirimini, minimum sipariş tutarını ve Hoş Geldin Hediyesi durumunu ayarlayın.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="CopKutusu" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash3 me-1"></i>Çöp Kutusu (@(ViewBag.SilinenKuponSayisi ?? 0))</a>
+            <a asp-action="Index" class="btn btn-outline-dark btn-sm">← Panele Dön</a>
+        </div>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-1"></i>@TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Yeni İndirim Kuponu Oluştur -->
+    <div class="card border-0 shadow-sm mb-4 rounded-4">
+        <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-plus-circle text-success me-1"></i>Yeni İndirim Kuponu Oluştur
+        </div>
+        <div class="card-body">
+            <form asp-action="KuponEkle" method="post" class="row g-3 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Kupon Kodu *</label>
+                    <input type="text" name="kod" class="form-control form-control-sm text-uppercase" placeholder="Örn: YAZ20" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Açıklama</label>
+                    <input type="text" name="aciklama" class="form-control form-control-sm" placeholder="Örn: 200 ₺ üzerine %20 indirim" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">İndirim Türü</label>
+                    <select name="indirimTuru" class="form-select form-select-sm">
+                        <option value="Yuzde">Yüzde (%)</option>
+                        <option value="Tutar">Sabit Tutar (₺)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="form-label small fw-bold">Değer *</label>
+                    <input type="number" step="0.01" min="0.01" name="indirimDegeri" class="form-control form-control-sm" placeholder="10" required />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Min. Sipariş (₺)</label>
+                    <input type="number" step="0.01" min="0" name="minimumTutar" value="0" class="form-control form-control-sm" placeholder="0" required />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Bitiş Tarihi (Opsiyonel)</label>
+                    <input type="date" name="bitisTarihi" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-8 d-flex flex-wrap gap-4 align-items-center">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="hosGeldinHediyesiMi" value="true" id="yeniHosGeldin" />
+                        <label class="form-check-label small fw-bold text-primary" for="yeniHosGeldin">
+                            <i class="bi bi-gift me-1"></i>Hoş Geldin Hediyesi (Sadece ilk siparişlerde geçerli)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="aktifMi" value="true" id="yeniAktif" checked />
+                        <label class="form-check-label small fw-bold text-success" for="yeniAktif">
+                            Aktif (Hemen kullanılsın)
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold px-4 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i>Kuponu Oluştur
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filtreleme (GET) -->
+    <div class="card border-0 shadow-sm mb-4 rounded-4">
+        <div class="card-body">
+            <form method="get" asp-action="KuponYonetimi" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold"><i class="bi bi-search me-1"></i>Kupon Kodu / Açıklama Ara</label>
+                    <input type="text" name="arama" value="@arama" class="form-control" placeholder="HOSGELDIN, LEZZET..." />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-bold">Kupon Türü</label>
+                    <select name="tur" class="form-select">
+                        <option value="">-- Tümü --</option>
+                        <option value="HosGeldin" selected="@(seciliTur == "HosGeldin")">🎁 Hoş Geldin Hediyesi</option>
+                        <option value="Yuzde" selected="@(seciliTur == "Yuzde")">Yüzdelik (%)</option>
+                        <option value="Tutar" selected="@(seciliTur == "Tutar")">Sabit Tutar (₺)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Durum</label>
+                    <select name="durum" class="form-select">
+                        <option value="">-- Tümü --</option>
+                        <option value="Aktif" selected="@(seciliDurum == "Aktif")">Aktif</option>
+                        <option value="Pasif" selected="@(seciliDurum == "Pasif")">Pasif</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Filtrele</button>
+                    <a asp-action="KuponYonetimi" class="btn btn-outline-secondary">Temizle</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Tanımlı İndirim Kuponları</h5>
+        <span class="badge bg-dark fs-6 rounded-pill px-3">Toplam @liste.Count kupon</span>
+    </div>
+
+    @if (liste.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Kupon Kodu</th>
+                            <th>Açıklama</th>
+                            <th style="width: 120px;">Tür</th>
+                            <th style="width: 95px;">Değer</th>
+                            <th style="width: 110px;">Min. Tutar (₺)</th>
+                            <th style="width: 135px;">Bitiş Tarihi</th>
+                            <th>Özellikler</th>
+                            <th class="text-center" style="width: 140px;">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in liste)
+                        {
+                            <tr>
+                                <td class="ps-3">
+                                    <input type="text" name="kod" value="@k.Kod" form="kuponForm_@k.Id" class="form-control form-control-sm fw-bold text-uppercase" required />
+                                    @if (k.HosGeldinHediyesiMi)
+                                    {
+                                        <span class="badge bg-warning text-dark mt-1"><i class="bi bi-gift me-1"></i>Hoş Geldin Hediyesi</span>
+                                    }
+                                </td>
+                                <td>
+                                    <input type="text" name="aciklama" value="@k.Aciklama" form="kuponForm_@k.Id" class="form-control form-control-sm" />
+                                </td>
+                                <td>
+                                    <select name="indirimTuru" form="kuponForm_@k.Id" class="form-select form-select-sm">
+                                        <option value="Yuzde" selected="@(k.IndirimTuru == "Yuzde")">Yüzde (%)</option>
+                                        <option value="Tutar" selected="@(k.IndirimTuru == "Tutar")">Tutar (₺)</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0.01" name="indirimDegeri" value="@k.IndirimDegeri.ToString(System.Globalization.CultureInfo.InvariantCulture)" form="kuponForm_@k.Id" class="form-control form-control-sm" required />
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="minimumTutar" value="@k.MinimumTutar.ToString(System.Globalization.CultureInfo.InvariantCulture)" form="kuponForm_@k.Id" class="form-control form-control-sm" required />
+                                </td>
+                                <td>
+                                    <input type="date" name="bitisTarihi" value="@(k.BitisTarihi?.ToString("yyyy-MM-dd"))" form="kuponForm_@k.Id" class="form-control form-control-sm" />
+                                </td>
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="hosGeldinHediyesiMi" value="true" form="kuponForm_@k.Id" checked="@k.HosGeldinHediyesiMi" id="hg_@k.Id" />
+                                        <label class="form-check-label small" for="hg_@k.Id">Hoş Geldin</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="aktifMi" value="true" form="kuponForm_@k.Id" checked="@k.AktifMi" id="ak_@k.Id" />
+                                        <label class="form-check-label small" for="ak_@k.Id">Aktif</label>
+                                    </div>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <form id="kuponForm_@k.Id" asp-action="KuponGuncelle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@k.Id" />
+                                        <button type="submit" class="btn btn-sm btn-primary me-1">Kaydet</button>
+                                    </form>
+                                    <form asp-action="KuponSil" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@k.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-onay="@k.Kod kuponu geçici olarak silinsin mi?" onclick="return confirm(this.dataset.onay)">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning text-center p-5 rounded-4 shadow-sm">
+            <h4 class="fw-bold">Arama kriterlerinize uygun kupon bulunamadı.</h4>
+            <a asp-action="KuponYonetimi" class="btn btn-dark mt-2 rounded-pill px-4">Filtreyi Temizle</a>
+        </div>
+    }
+</div>

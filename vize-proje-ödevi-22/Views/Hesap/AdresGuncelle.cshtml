@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Profil Ayarları";
+    string mevcutAdres = ViewBag.MevcutAdres ?? "";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">⚙️ Profil & Adres Ayarları</h4>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Mesaj != null)
+                    {
+                        <div class="alert alert-success shadow-sm">@ViewBag.Mesaj</div>
+                    }
+                    @if (ViewBag.Hata != null)
+                    {
+                        <div class="alert alert-danger shadow-sm">@ViewBag.Hata</div>
+                    }
+
+                    <form asp-controller="Hesap" asp-action="AdresGuncelle" method="post">
+                        <h5 class="text-primary mb-3">📍 Teslimat Adresi</h5>
+                        <div class="mb-3">
+                            <textarea name="yeniAdres" class="form-control" rows="3" placeholder="Açık adresiniz..." required>@mevcutAdres</textarea>
+                        </div>
+
+                        <hr />
+
+                        <h5 class="text-danger mb-3">🔒 Şifre Değiştir (İsteğe Bağlı)</h5>
+                        <div class="mb-3">
+                            <label class="form-label small">Mevcut Şifreniz:</label>
+                            <input type="password" name="mevcutSifre" class="form-control" placeholder="******" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Yeni Şifreniz:</label>
+                            <input type="password" name="yeniSifre" class="form-control" placeholder="******" />
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 fw-bold mt-2">💾 Değişiklikleri Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

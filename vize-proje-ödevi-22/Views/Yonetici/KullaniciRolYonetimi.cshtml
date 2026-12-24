@@ -1,0 +1,151 @@
+﻿@model IEnumerable<vize_proje_ödevi_22.Models.Kullanici>
+@{
+    ViewData["Title"] = "Kullanıcı ve Yetki Yönetimi";
+    var roller = ViewBag.Roller as List<vize_proje_ödevi_22.Models.Rol> ?? new List<vize_proje_ödevi_22.Models.Rol>();
+    string? arama = ViewBag.AramaMetni;
+    int? seciliRolId = ViewBag.SeciliRolId;
+    bool mevcutAnaAdminMi = ViewBag.MevcutKullaniciAnaAdminMi ?? false;
+    var liste = Model?.ToList() ?? new List<vize_proje_ödevi_22.Models.Kullanici>();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-people text-dark me-2"></i>Kullanıcı ve Yetki Yönetimi</h2>
+            @if (mevcutAnaAdminMi)
+            {
+                <span class="badge bg-warning text-dark mt-1"><i class="bi bi-shield-lock-fill me-1"></i>Ana Admin Olarak Giriş Yaptınız (Tüm Yetkileri Yükseltip Düşürebilirsiniz)</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary mt-1"><i class="bi bi-shield-check me-1"></i>Yönetici Yetkisi (Yönetici rolü dışındaki tüm kullanıcıları yönetebilirsiniz)</span>
+            }
+        </div>
+        <a asp-action="Index" class="btn btn-outline-dark btn-sm">← Panele Dön</a>
+    </div>
+
+    <div class="alert alert-light border small mb-4 rounded-3">
+        <strong>Yetki Hiyerarşisi:</strong>
+        <span class="badge bg-warning text-dark ms-2">Ana Admin</span> Tüm kullanıcıları yükseltip düşürebilir, yönetici atayabilir |
+        <span class="badge bg-danger ms-2">Yonetici</span> Yönetici atama/düşürme dışında her şeyi yapabilir (Personel/Kullanici atayabilir) |
+        <span class="badge bg-info text-dark ms-2">Personel</span> Aktif sipariş ve teslimat adresleri |
+        <span class="badge bg-primary ms-2">Kullanici</span> Standart müşteri
+    </div>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filtreleme (GET) -->
+    <div class="card border-0 shadow-sm mb-4 rounded-4">
+        <div class="card-body">
+            <form method="get" asp-action="KullaniciRolYonetimi" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold"><i class="bi bi-search me-1"></i>Ad Soyad / E-posta Ara</label>
+                    <input type="text" name="arama" value="@arama" class="form-control" placeholder="Kullanıcı adı veya e-posta..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Yetki / Rol</label>
+                    <select name="rolId" class="form-select">
+                        <option value="0">-- Tümü --</option>
+                        @foreach (var r in roller)
+                        {
+                            <option value="@r.Id" selected="@(seciliRolId == r.Id)">@r.RolAdi</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Filtrele</button>
+                    <a asp-action="KullaniciRolYonetimi" class="btn btn-outline-secondary">Temizle</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Kayıtlı Kullanıcılar</h5>
+        <span class="badge bg-dark fs-6 rounded-pill px-3">Toplam @liste.Count kullanıcı</span>
+    </div>
+
+    @if (liste.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Ad Soyad</th>
+                            <th>E-posta</th>
+                            <th>Adres</th>
+                            <th>Mevcut Yetki</th>
+                            <th>Yetki Ver / Değiştir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in liste)
+                        {
+                            var hedefYoneticiMi = k.Rol?.RolAdi == "Yonetici";
+                            var rozet = k.AnaAdminMi ? "warning text-dark" : (hedefYoneticiMi ? "danger" : (k.Rol?.RolAdi == "Personel" ? "info text-dark" : "primary"));
+                            var kilitli = k.AnaAdminMi || (!mevcutAnaAdminMi && hedefYoneticiMi);
+                            var secilebilirRoller = mevcutAnaAdminMi ? roller : roller.Where(r => r.RolAdi != "Yonetici").ToList();
+
+                            <tr>
+                                <td class="ps-3 fw-bold">
+                                    @k.AdSoyad
+                                    @if (k.AnaAdminMi)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1"><i class="bi bi-star-fill"></i> Ana Admin</span>
+                                    }
+                                </td>
+                                <td>@k.Eposta</td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(k.Adres) ? "-" : k.Adres)</td>
+                                <td><span class="badge bg-@rozet">@(k.Rol?.RolAdi ?? "Kullanici")</span></td>
+                                <td>
+                                    @if (kilitli)
+                                    {
+                                        <span class="text-muted small">
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            @(k.AnaAdminMi ? "Ana Admin yetkisi korumalıdır" : "Sadece Ana Admin değiştirebilir")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="RolAta" method="post" class="d-flex gap-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="kullaniciId" value="@k.Id" />
+                                            <select name="rolId" class="form-select form-select-sm w-auto">
+                                                @foreach (var r in secilebilirRoller)
+                                                {
+                                                    <option value="@r.Id" selected="@(k.RolId == r.Id)">@r.RolAdi</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-success text-nowrap">Kaydet</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning text-center p-5 rounded-4 shadow-sm">
+            <h4 class="fw-bold">Arama kriterlerinize uygun kayıt bulunamadı.</h4>
+            <a asp-action="KullaniciRolYonetimi" class="btn btn-dark mt-2">Filtreyi Temizle</a>
+        </div>
+    }
+</div>

@@ -1,0 +1,38 @@
+﻿@model IEnumerable<vize_proje_ödevi_22.Models.Siparis>
+
+@{
+    ViewData["Title"] = "Siparişlerim";
+}
+
+<div class="container mt-4">
+    <h2>Sipariş Geçmişim</h2>
+
+    @if (Model != null && Model.Any())
+    {
+        <table class="table table-striped mt-3">
+            <thead>
+                <tr>
+                    <th>Sipariş No</th>
+                    <th>Tarih</th>
+                    <th>Toplam Tutar</th>
+                    <th>Teslimat Adresi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>#@item.Id</td>
+                        <td>@item.SiparisTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.ToplamTutar.ToString("C2")</td>
+                        <td>@item.TeslimatAdresi</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted mt-3">Henüz verilmiş bir siparişiniz bulunmamaktadır.</p>
+    }
+</div>

@@ -1,0 +1,256 @@
+@model List<vize_proje_ödevi_22.Models.SepetOgesi>
+@{
+    ViewData["Title"] = "Sepetim ve Sipariş Onayı";
+    var sepet = Model ?? new List<vize_proje_ödevi_22.Models.SepetOgesi>();
+    decimal araToplam = sepet.Sum(x => x.SatirToplam);
+    decimal indirim = ViewBag.IndirimTutari ?? 0m;
+    decimal genelToplam = Math.Max(0m, araToplam - indirim);
+    string? kuponKodu = ViewBag.KuponKodu as string;
+    string? kuponAciklama = ViewBag.KuponAciklama as string;
+    var aktifKuponlar = ViewBag.AktifKuponlar as List<vize_proje_ödevi_22.Models.IndirimKuponu> ?? new List<vize_proje_ödevi_22.Models.IndirimKuponu>();
+    bool ilkSiparisMi = ViewBag.IlkSiparisMi ?? true;
+    int toplamAdet = sepet.Sum(x => x.Adet);
+    string varsayilanAdres = ViewBag.VarsayilanAdres as string ?? "";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-cart3 text-warning me-2"></i>Sepetim ve Sipariş Onayı</h2>
+            <small class="text-muted">Birden fazla yemek, çorba, aperatif, tatlı ve içeceği tek siparişte onaylayabilirsiniz.</small>
+        </div>
+        <a asp-controller="AnaSayfa" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Menüye Dön & Ürün Ekle
+        </a>
+    </div>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3">
+            <i class="bi bi-check-circle me-1"></i>@TempData["Basari"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (sepet.Any())
+    {
+        <div class="row g-4">
+            <!-- Sol: Sepet Ürün Listesi -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var oge in sepet)
+                    {
+                        <div class="menu-satiri shadow-sm p-3">
+                            <div class="row align-items-center g-3">
+                                <div class="col-md-7 d-flex align-items-center gap-3">
+                                    <img src="@oge.ResimYolu" alt="@oge.YemekAdi" class="yemek-kucuk-resim" />
+                                    <div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                            <h6 class="fw-bold mb-0">@oge.YemekAdi</h6>
+                                            <span class="badge bg-secondary-subtle text-dark">@oge.KategoriAdi</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            Taban: <strong>@oge.TabanFiyat.ToString("N2") ₺</strong>
+                                            @if (oge.EkstraUcret > 0)
+                                            {
+                                                <span class="text-success ms-2">+ Ekstra: <strong>@oge.EkstraUcret.ToString("N2") ₺</strong></span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(oge.CikarilanMalzemeler))
+                                        {
+                                            <div class="small text-danger mt-1">
+                                                <i class="bi bi-dash-circle me-1"></i><strong>Çıkarılanlar:</strong> @oge.CikarilanMalzemeler
+                                            </div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(oge.EklenenMalzemeler))
+                                        {
+                                            <div class="small text-success mt-1">
+                                                <i class="bi bi-plus-circle me-1"></i><strong>Ekstralar:</strong> @oge.EklenenMalzemeler
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="col-md-5 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <form asp-action="AdetGuncelle" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                            <input type="hidden" name="degisim" value="-1" />
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm px-2">-</button>
+                                        </form>
+                                        <span class="fw-bold px-2">@oge.Adet</span>
+                                        <form asp-action="AdetGuncelle" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                            <input type="hidden" name="degisim" value="1" />
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm px-2">+</button>
+                                        </form>
+                                    </div>
+
+                                    <span class="fw-bold text-success fs-6 text-nowrap ms-2">@oge.SatirToplam.ToString("N2") ₺</span>
+
+                                    <form asp-action="Sil" method="post" class="d-inline ms-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="anahtar" value="@oge.Anahtar" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Sepetten Çıkar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-3 text-end">
+                    <form asp-action="Temizle" method="post" class="d-inline" onsubmit="return confirm('Sepetinizdeki tüm ürünleri silmek istediğinize emin misiniz?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash me-1"></i>Sepeti Temizle
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sağ: Sipariş Özeti ve Onay Formu -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 1rem;">
+                    <div class="card-header bg-dark text-white fw-bold py-3 rounded-top-4">
+                        <i class="bi bi-bag-check text-warning me-2"></i>Sipariş Özeti & Onay
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Kupon Kodu Formu -->
+                        <form asp-action="KuponUygula" method="post" class="mb-2">
+                            @Html.AntiForgeryToken()
+                            <label class="form-label small fw-bold"><i class="bi bi-ticket-perforated text-warning me-1"></i>İndirim Kuponu</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" name="kuponKodu" value="@kuponKodu" class="form-control text-uppercase" placeholder="Kupon kodunu yazın..." />
+                                <button type="submit" class="btn btn-dark">Uygula</button>
+                            </div>
+                            @if (!string.IsNullOrEmpty(kuponAciklama))
+                            {
+                                <small class="text-success fw-semibold d-block mt-1"><i class="bi bi-check-circle me-1"></i>@kuponAciklama</small>
+                            }
+                        </form>
+
+                        @if (aktifKuponlar.Any())
+                        {
+                            <div class="mb-3">
+                                <div class="small text-muted mb-1">Kullanılabilir Kuponlar (Tek tıkla uygula):</div>
+                                <div class="d-flex flex-column gap-1">
+                                    @foreach (var kp in aktifKuponlar)
+                                    {
+                                        var indirimMetni = kp.IndirimTuru == "Yuzde" ? $"%{kp.IndirimDegeri:N0}" : $"{kp.IndirimDegeri:N0} ₺";
+                                        var kilitli = kp.HosGeldinHediyesiMi && !ilkSiparisMi;
+                                        <form asp-action="KuponUygula" method="post" class="d-flex justify-content-between align-items-center bg-light border rounded-3 px-2 py-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="kuponKodu" value="@kp.Kod" />
+                                            <div class="small">
+                                                @if (kp.HosGeldinHediyesiMi)
+                                                {
+                                                    <span class="badge bg-warning text-dark me-1"><i class="bi bi-gift"></i> Hoş Geldin</span>
+                                                }
+                                                <strong>@kp.Kod</strong>
+                                                <span class="text-success fw-semibold">(@indirimMetni)</span>
+                                                @if (kp.MinimumTutar > 0)
+                                                {
+                                                    <span class="text-muted">• @kp.MinimumTutar.ToString("N0")₺+</span>
+                                                }
+                                            </div>
+                                            <button type="submit" class="btn btn-outline-dark btn-sm py-0 px-2" disabled="@kilitli" title="@(kilitli ? "Sadece ilk siparişte geçerlidir" : "Kuponu Uygula")">
+                                                @(kilitli ? "İlk Sipariş" : "Uygula")
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Toplam Ürün Adedi</span>
+                            <strong>@toplamAdet Adet (@sepet.Count çeşit)</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Ara Toplam</span>
+                            <span>@araToplam.ToString("N2") ₺</span>
+                        </div>
+                        @if (indirim > 0)
+                        {
+                            <div class="d-flex justify-content-between mb-1 small text-success fw-semibold">
+                                <span>Kupon İndirimi (@kuponKodu)</span>
+                                <span>-@indirim.ToString("N2") ₺</span>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between mb-2 small text-success">
+                            <span>Teslimat</span>
+                            <span>Ücretsiz</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom border-top pt-2">
+                            <span class="fw-bold fs-5">Ödenecek Tutar</span>
+                            <span class="fw-bold fs-4 text-success">@genelToplam.ToString("N2") ₺</span>
+                        </div>
+
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <form asp-action="SiparisiOnayla" method="post">
+                                @Html.AntiForgeryToken()
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold"><i class="bi bi-credit-card text-primary me-1"></i>Ödeme Yöntemi</label>
+                                    <select name="odemeYontemi" class="form-select form-select-sm">
+                                        <option value="Kapıda Kredi Kartı">Kapıda Kredi Kartı</option>
+                                        <option value="Kapıda Nakit">Kapıda Nakit</option>
+                                        <option value="Online / Havale (Dekontlu)">Online / Havale (Dekontlu)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold"><i class="bi bi-geo-alt text-danger me-1"></i>Teslimat Adresi</label>
+                                    <textarea name="teslimatAdresi" class="form-control form-control-sm" rows="2" placeholder="Açık teslimat adresiniz..." required>@varsayilanAdres</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold"><i class="bi bi-chat-left-text text-secondary me-1"></i>Sipariş / Kurye Notu (İsteğe bağlı)</label>
+                                    <input type="text" name="siparisNotu" class="form-control form-control-sm" placeholder="Örn: Zili çalmayın, peçete ve acı sos olsun..." />
+                                </div>
+                                <button type="submit" class="btn btn-lezzet w-100 fw-bold py-2 rounded-pill">
+                                    <i class="bi bi-check-circle me-1"></i>Siparişi Onayla ve Gönder
+                                </button>
+                                <div class="form-text small text-center mt-2">
+                                    Siparişiniz onaylandıktan sonra dekont yükleyip faturanızı indirebilirsiniz.
+                                </div>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning small">
+                                Siparişi onaylamak için giriş yapmanız gerekir. Sepetinizdeki ürünler kaybolmaz.
+                            </div>
+                            <a asp-controller="Hesap" asp-action="GirisYap" class="btn btn-primary w-100 fw-semibold rounded-pill">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap ve Onayla
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-4 text-center p-5">
+            <i class="bi bi-cart-x text-muted" style="font-size: 4rem;"></i>
+            <h4 class="fw-bold mt-3">Sepetiniz şu anda boş</h4>
+            <p class="text-muted mb-4">Menümüzden çorba, ana yemek, kebap, aperatif, tatlı ve içecekleri özelleştirerek sepetinize ekleyebilirsiniz.</p>
+            <div>
+                <a asp-controller="AnaSayfa" asp-action="Index" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-list-ul me-1"></i>Menüye Git
+                </a>
+            </div>
+        </div>
+    }
+</div>

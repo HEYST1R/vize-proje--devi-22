@@ -1,0 +1,59 @@
+@model vize_proje_ödevi_22.Models.Yemek
+@{
+    ViewData["Title"] = $"Yemek Detayı — {Model.Ad}";
+    var kategoriler = ViewBag.Kategoriler as List<vize_proje_ödevi_22.Models.Kategori> ?? new List<vize_proje_ödevi_22.Models.Kategori>();
+    var resim = string.IsNullOrWhiteSpace(Model.ResimYolu) ? "/images/yemekler/varsayilan.svg" : Model.ResimYolu;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0"><i class="bi bi-egg-fried text-success me-2"></i>Yemek Detay ve Düzenleme</h2>
+        <a asp-action="YemekYonetimi" class="btn btn-outline-dark btn-sm">← Yemek Listesine Dön</a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <img src="@resim" alt="@Model.Ad" class="yemek-kucuk-resim" />
+                <div>
+                    <h4 class="fw-bold mb-1">@Model.Ad</h4>
+                    <span class="badge bg-secondary">@(Model.Kategori?.Ad ?? "-")</span>
+                </div>
+            </div>
+
+            <form asp-action="YemekGuncelle" method="post" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Yemek Adı</label>
+                    <input type="text" name="ad" value="@Model.Ad" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Fiyat (₺)</label>
+                    <input type="number" step="0.01" min="0.01" name="fiyat" value="@Model.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Kategori</label>
+                    <select name="kategoriId" class="form-select">
+                        @foreach (var k in kategoriler)
+                        {
+                            <option value="@k.Id" selected="@(Model.KategoriId == k.Id)">@k.Ad</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Açıklama</label>
+                    <input type="text" name="aciklama" value="@Model.Aciklama" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">İçindekiler (Virgülle ayırın)</label>
+                    <input type="text" name="malzemeler" value="@Model.Malzemeler" class="form-control" />
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-semibold">Kaydet</button>
+                    <a asp-action="YemekYonetimi" class="btn btn-outline-secondary">İptal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

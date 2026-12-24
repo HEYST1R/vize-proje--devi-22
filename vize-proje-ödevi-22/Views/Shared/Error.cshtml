@@ -1,0 +1,19 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+}
+
+<div class="container py-5 text-center">
+    <i class="bi bi-exclamation-octagon text-danger" style="font-size: 4rem;"></i>
+    <h2 class="fw-bold text-danger mt-3">Beklenmeyen bir hata oluştu</h2>
+    <p class="text-muted">İsteğiniz işlenirken bir sorun yaşandı. Lütfen daha sonra tekrar deneyin.</p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted">
+            <strong>Hata Kodu:</strong> <code>@Model.RequestId</code>
+        </p>
+    }
+
+    <a asp-controller="AnaSayfa" asp-action="Index" class="btn btn-dark mt-2"><i class="bi bi-house"></i> Ana Sayfaya Dön</a>
+</div>

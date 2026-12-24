@@ -1,0 +1,137 @@
+﻿@{
+    ViewData["Title"] = "Yönetici Kontrol Paneli";
+}
+
+<div class="container py-4">
+    <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-danger me-2"></i>Yönetici Kontrol Paneli</h2>
+    <p class="text-muted mb-4">Sistemin özet durumunu görüntüleyin ve yönetmek istediğiniz modüle geçiş yapın.</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-primary text-white shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase opacity-75">Toplam Sipariş</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.ToplamSiparis</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-warning text-dark shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase fw-semibold">Onay Bekleyen</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.BekleyenSiparis</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-info text-dark shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase fw-semibold">Yüklenen Belge</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.ToplamBelge</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-success text-white shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase opacity-75">Menüdeki Yemek</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.ToplamYemek</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-secondary text-white shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase opacity-75">Kategori</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.ToplamKategori</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 bg-dark text-white shadow-sm p-3 rounded-4 h-100">
+                <small class="text-uppercase opacity-75">Kullanıcı</small>
+                <h3 class="fw-bold mb-0 mt-1">@ViewBag.ToplamKullanici</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-primary"><i class="bi bi-clipboard-check me-2"></i>Sipariş Onay & Raporlar</h5>
+                        <p class="small text-muted">Müşteri siparişlerini onaylayın/reddedin, belgeleri inceleyin, filtrelenmiş Excel (.xlsx) ve PDF raporu alın.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <a asp-action="SiparisYonetimi" class="btn btn-primary btn-sm fw-semibold">Siparişlere Git →</a>
+                        <a asp-action="ExcelIndir" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                        <a asp-action="PdfRaporIndir" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-success"><i class="bi bi-egg-fried me-2"></i>Menü ve Yemek Yönetimi</h5>
+                        <p class="small text-muted">Menüye yeni yemek ekleyin, mevcut yemeklerin açıklamalarını, malzemelerini, kategorilerini ve fiyatlarını güncelleyin.</p>
+                    </div>
+                    <a asp-action="YemekYonetimi" class="btn btn-success btn-sm fw-semibold mt-2">Yemek Yönetimine Git →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-secondary"><i class="bi bi-tags me-2"></i>Kategori Yönetimi</h5>
+                        <p class="small text-muted">Yemek kategorilerini ekleyin, adlarını güncelleyin ve kategori bazlı yemek sayılarını görüntüleyin.</p>
+                    </div>
+                    <a asp-action="Kategoriler" class="btn btn-secondary btn-sm fw-semibold mt-2">Kategorilere Git →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-dark"><i class="bi bi-people me-2"></i>Kullanıcı ve Yetki Yönetimi</h5>
+                        <p class="small text-muted">Kullanıcılara <strong>Yonetici</strong>, <strong>Personel</strong> veya <strong>Kullanici</strong> yetkisi atayın ve filtreleyin.</p>
+                    </div>
+                    <a asp-action="KullaniciRolYonetimi" class="btn btn-dark btn-sm fw-semibold mt-2">Yetki Yönetimine Git →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-info"><i class="bi bi-bicycle me-2"></i>Personel Sipariş & Teslimat</h5>
+                        <p class="small text-muted">Aktif, teslim edilen, iptal edilen ve reddedilen siparişleri aşamalarıyla yönetin.</p>
+                    </div>
+                    <a asp-action="AktifSiparisler" class="btn btn-info text-dark btn-sm fw-semibold mt-2">Sipariş Takibini Gör →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-warning"><i class="bi bi-ticket-perforated me-2"></i>İndirim Kuponları & Hediye</h5>
+                        <p class="small text-muted">Yeni indirim kodları oluşturun, yüzde/tutar indirimini, alt limitleri ve Hoş Geldin Hediyesi kuponlarını yönetin (<strong>@(ViewBag.AktifKuponSayisi ?? 0) aktif</strong>).</p>
+                    </div>
+                    <a asp-action="KuponYonetimi" class="btn btn-warning text-dark btn-sm fw-semibold mt-2">Kupon Yönetimine Git →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4 border-danger border-opacity-25">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-danger"><i class="bi bi-trash3 me-2"></i>Çöp Kutusu (Soft Delete)</h5>
+                        <p class="small text-muted">Geçici olarak silinen yemek ve kategorileri (<strong>@(ViewBag.SilinenKayitSayisi ?? 0) kayıt</strong>) inceleyin ve tek tıkla geri yükleyin.</p>
+                    </div>
+                    <a asp-action="CopKutusu" class="btn btn-outline-danger btn-sm fw-semibold mt-2">Çöp Kutusuna Git →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

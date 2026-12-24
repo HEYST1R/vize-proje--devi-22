@@ -1,0 +1,82 @@
+﻿@model vize_proje_ödevi_22.Models.Kullanici
+@{
+    ViewData["Title"] = "Hesabım ve Profil Ayarları";
+}
+
+<div class="container py-4">
+    <h2 class="fw-bold mb-4">👤 Hesabım ve Profil Ayarları</h2>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Hata"]</div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success">@TempData["Basari"]</div>
+    }
+
+    <div class="row g-4">
+        <!-- Sol Kart: Kişisel Bilgiler ve Teslimat Adresi -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 text-primary">
+                    📋 Kişisel Bilgiler ve Teslimat Adresi
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="ProfilGuncelle" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Ad Soyad</label>
+                            <input type="text" name="adSoyad" value="@Model.AdSoyad" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">E-posta Adresi</label>
+                            <input type="email" name="eposta" value="@Model.Eposta" class="form-control" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small">Varsayılan Teslimat Adresi</label>
+                            <textarea name="adres" class="form-control" rows="3" placeholder="Açık teslimat adresiniz...">@Model.Adres</textarea>
+                            <small class="text-muted">Yeni vereceğiniz siparişler bu adrese gönderilecektir.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Bilgileri Güncelle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ Kart: Şifre Değiştirme -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 text-danger">
+                    🔐 Güvenlik ve Şifre Değiştirme
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="SifreDegistir" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Mevcut Şifreniz</label>
+                            <input type="password" name="mevcutSifre" class="form-control" placeholder="Şu anki şifrenizi girin" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Yeni Şifre</label>
+                            <input type="password" name="yeniSifre" class="form-control" placeholder="Yeni şifreniz" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small">Yeni Şifre (Tekrar)</label>
+                            <input type="password" name="yeniSifreTekrar" class="form-control" placeholder="Yeni şifrenizi tekrar girin" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-danger w-100 fw-semibold">Şifreyi Değiştir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
